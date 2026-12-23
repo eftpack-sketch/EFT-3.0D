@@ -3,79 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Warehouse 3D - Three.js Demo</title>
+  <title>Warehouse 3D - 110 Racks (Three.js)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { overflow: hidden; background: #0f172a; color: #f8fafc; }
     #canvas-container { width: 100vw; height: 100vh; display: block; }
 
-    /* แถบค้นหาด้านบน */
-    .search-bar {
-      position: fixed; top: 16px; left: 16px; z-index: 10;
-      display: flex; gap: 8px; background: rgba(15, 23, 42, 0.88);
-      padding: 10px 12px; border-radius: 10px; border: 1px solid #334155;
-      backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    .toolbar {
+      position: fixed; top: 14px; left: 14px; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: rgba(15, 23, 42, 0.9); padding: 10px 12px;
+      border-radius: 10px; border: 1px solid #334155; backdrop-filter: blur(8px);
     }
-    .search-bar input {
-      width: 200px; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569;
-      background: #1e293b; color: #fff; outline: none; font-size: 14px;
+    .toolbar input {
+      width: 170px; padding: 7px 10px; border-radius: 6px;
+      border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 13px;
     }
-    .search-bar input:focus { border-color: #38bdf8; }
-    .search-bar button {
-      padding: 8px 14px; border-radius: 6px; border: none;
-      background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px;
+    .toolbar button {
+      padding: 7px 12px; border-radius: 6px; border: none;
+      background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; font-size: 13px;
     }
-    .search-bar button:hover { background: #0369a1; }
-    .btn-reset { background: #475569 !important; }
+    .toolbar button:hover { background: #0369a1; }
+    .toolbar button.secondary { background: #334155; }
+    .toolbar button.active { background: #16a34a; }
 
-    /* กล่องแสดงข้อมูลด้านขวา */
-    .info-panel {
-      position: fixed; top: 16px; right: 16px; z-index: 10; width: 270px;
-      background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
-      border-radius: 10px; padding: 14px; backdrop-filter: blur(8px);
-      display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-    }
-    .info-panel h3 { font-size: 16px; color: #38bdf8; margin-bottom: 10px; display: flex; justify-content: space-between; }
-    .info-panel .close-btn { cursor: pointer; color: #94a3b8; font-size: 18px; line-height: 1; }
-    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
-    .info-label { color: #94a3b8; }
-    .info-val { font-weight: 600; color: #f1f5f9; }
-
-    .hint {
-      position: fixed; bottom: 14px; left: 16px; z-index: 10;
-      font-size: 12px; color: #cbd5e1; background: rgba(15,23,42,0.75);
+    .stats {
+      position: fixed; top: 68px; left: 14px; z-index: 10;
+      font-size: 12px; color: #e2e8f0; background: rgba(15, 23, 42, 0.8);
       padding: 6px 10px; border-radius: 6px; border: 1px solid #334155;
     }
-    #status-msg {
-      position: fixed; top: 72px; left: 16px; z-index: 10;
-      font-size: 13px; color: #facc15; text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+    .info-panel {
+      position: fixed; top: 14px; right: 14px; z-index: 10; width: 270px;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
+      border-radius: 10px; padding: 14px; display: none;
     }
+    .info-panel h3 { font-size: 15px; color: #38bdf8; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .close-btn { cursor: pointer; color: #94a3b8; }
+    .info-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
+    .info-label { color: #94a3b8; }
+    .info-val { font-weight: 600; }
   </style>
 </head>
 <body>
 
-  <div class="search-bar">
-    <input type="text" id="searchInput" placeholder="ค้นหา ID (เช่น 201929)" />
+  <div class="toolbar">
+    <input id="searchInput" type="text" placeholder="ค้นหา ID (เช่น 201929)" />
     <button id="searchBtn">ค้นหา</button>
-    <button id="resetBtn" class="btn-reset">รีเซ็ตมุมกล้อง</button>
+    <button id="scaleBtn" class="active" title="สลับหน่วยระยะเว้น">ระยะเว้น: 400 cm (4m)</button>
+    <button id="resetBtn" class="secondary">รีเซ็ตมุมกล้อง</button>
   </div>
-  <div id="status-msg"></div>
+
+  <div class="stats" id="statsBox">กำลังสร้าง 110 Racks...</div>
 
   <div class="info-panel" id="infoPanel">
-    <h3>
-      <span id="infoTitle">รายละเอียดสินค้า</span>
-      <span class="close-btn" id="closeInfo">&times;</span>
-    </h3>
+    <h3><span>รายละเอียดสินค้า</span><span class="close-btn" id="closeInfo">&times;</span></h3>
     <div id="infoContent"></div>
-  </div>
-
-  <div class="hint">
-    ลากเมาส์: หมุน | เลื่อนลูกกลิ้ง: ซูม | คลิกขวา: แพน | คลิกที่ของบน Rack เพื่อดูข้อมูล
   </div>
 
   <div id="canvas-container"></div>
 
-  <!-- โหลด Three.js และ OrbitControls ผ่าน ES Modules -->
   <script type="importmap">
     {
       "imports": {
@@ -89,254 +75,255 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // ===== 1. ข้อมูลตัวอย่าง (เปลี่ยนเป็นข้อมูลจาก Google Apps Script หรือ JSON ได้) =====
+    // ===== 1. โครงสร้าง 10 แถว (A-J) x (4 + 3 + 4 = 11 Racks/แถว) = 110 Racks =====
+    const rows = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+    const sections = [4, 3, 4]; // 3 ตอนต่อแถว: 4 + 3 + 4 = 11 Rack
+    const rackWidth = 2.8;
+    const rackDepth = 1.4;
+    const rackGap = 0.25;
+    const rowSpacing = 4.6;
+    const levelHeights = [0.05, 1.85, 3.65];
+
+    let gapMeters = 4.0; // ค่าเริ่มต้น: 400 cm = 4m (สลับเป็น 400m ได้ด้วยปุ่มด้านบน)
+
     const inventoryData = [
-      { id: '201929', partNo: 'PART-051', lot: 'L2612-A', qty: 80, row: 'A', bay: 1, level: 1, slot: 1, type: 'drum' },
-      { id: '20192A', partNo: 'PART-051', lot: 'L2612-B', qty: 60, row: 'A', bay: 1, level: 1, slot: 2, type: 'drum' },
-      { id: '201930', partNo: 'PART-102', lot: 'L2612-C', qty: 120, row: 'A', bay: 1, level: 2, slot: 1, type: 'pallet' },
-      { id: '201931', partNo: 'PART-105', lot: 'L2612-D', qty: 45, row: 'A', bay: 2, level: 2, slot: 2, type: 'pallet' },
-      { id: '201935', partNo: 'PART-208', lot: 'L2612-E', qty: 200, row: 'A', bay: 3, level: 3, slot: 1, type: 'pallet' },
-      { id: '202001', partNo: 'PART-088', lot: 'L2612-F', qty: 50, row: 'B', bay: 2, level: 1, slot: 1, type: 'drum' },
-      { id: '202002', partNo: 'PART-099', lot: 'L2612-G', qty: 90, row: 'B', bay: 2, level: 2, slot: 3, type: 'pallet' },
-      { id: '202010', partNo: 'PART-310', lot: 'L2612-H', qty: 150, row: 'B', bay: 4, level: 3, slot: 4, type: 'pallet' }
+      { id: '201929', partNo: 'PART-051', lot: 'L2612-A', qty: 80,  row: 'A', rackIndex: 0,  level: 1, type: 'drum' },
+      { id: '20192A', partNo: 'PART-051', lot: 'L2612-B', qty: 60,  row: 'A', rackIndex: 1,  level: 1, type: 'drum' },
+      { id: '201950', partNo: 'PART-102', lot: 'L2612-C', qty: 140, row: 'E', rackIndex: 5,  level: 2, type: 'pallet' },
+      { id: '202010', partNo: 'PART-310', lot: 'L2612-H', qty: 200, row: 'J', rackIndex: 10, level: 3, type: 'pallet' }
     ];
 
-    // ===== 2. ตั้งค่า Scene, Camera, Renderer =====
+    // ===== 2. Scene / Camera / Renderer =====
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0f172a');
-    scene.fog = new THREE.Fog('#0f172a', 25, 65);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-    const defaultCamPos = new THREE.Vector3(14, 11, 16);
-    const defaultTarget = new THREE.Vector3(0, 1.8, 0);
-    camera.position.copy(defaultCamPos);
-
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 5000);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.copy(defaultTarget);
-    controls.maxPolarAngle = Math.PI / 2 - 0.04; // ไม่ให้กล้องมุดใต้พื้น
+    controls.maxPolarAngle = Math.PI / 2 - 0.03;
 
-    // แสงสว่าง
-    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    dirLight.position.set(12, 22, 10);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(1024, 1024);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight.position.set(120, 250, 180);
     scene.add(dirLight);
 
-    // พื้นคลัง + เส้นตาราง
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 30),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.9 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-    scene.add(new THREE.GridHelper(40, 40, '#334155', '#273449'));
+    const warehouseGroup = new THREE.Group();
+    scene.add(warehouseGroup);
 
-    // ===== 3. ฟังก์ชันสร้าง Rack =====
-    const bayWidth = 3.2;
-    const rackDepth = 1.4;
-    const levelHeights = [0.05, 1.85, 3.65]; // ความสูงระดับพื้นชั้น 1, 2, 3
-    const rowConfigs = {
-      A: { z: -3.2 },
-      B: { z: 3.2 } // เว้นช่องทางเดินรถตรงกลาง
-    };
-    const numBays = 4;
+    let floorMesh = null;
+    let gridHelper = null;
+    let clickableItems = [];
+    const itemById = new Map();
+    const rackCenters = [];
 
-    const uprightMat = new THREE.MeshStandardMaterial({ color: '#2563eb', metalness: 0.4, roughness: 0.5 });
-    const beamMat = new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.3, roughness: 0.5 });
-
-    function buildRackRow(rowName, zPos) {
-      const group = new THREE.Group();
-      const totalWidth = numBays * bayWidth;
-      const startX = -totalWidth / 2;
-      const rackHeight = 5.2;
-
-      // เสาตั้ง (Uprights)
-      const postGeo = new THREE.BoxGeometry(0.1, rackHeight, 0.1);
-      for (let b = 0; b <= numBays; b++) {
-        const x = startX + b * bayWidth;
-        for (const dz of [-rackDepth / 2 + 0.05, rackDepth / 2 - 0.05]) {
-          const post = new THREE.Mesh(postGeo, uprightMat);
-          post.position.set(x, rackHeight / 2, zPos + dz);
-          post.castShadow = true;
-          group.add(post);
+    function getRackXPositions() {
+      const xs = [];
+      let cursorX = 0;
+      sections.forEach((count, sIdx) => {
+        for (let i = 0; i < count; i++) {
+          xs.push(cursorX + rackWidth / 2);
+          cursorX += rackWidth + rackGap;
         }
-      }
-
-      // คานขวาง (Beams) สำหรับชั้น 2 และ 3
-      const beamGeo = new THREE.BoxGeometry(totalWidth, 0.1, 0.08);
-      [levelHeights[1], levelHeights[2]].forEach((y) => {
-        for (const dz of [-rackDepth / 2 + 0.05, rackDepth / 2 - 0.05]) {
-          const beam = new THREE.Mesh(beamGeo, beamMat);
-          beam.position.set(0, y - 0.05, zPos + dz);
-          group.add(beam);
+        if (sIdx < sections.length - 1) {
+          cursorX += gapMeters;
         }
       });
-
-      scene.add(group);
+      return xs;
     }
 
-    Object.entries(rowConfigs).forEach(([rowName, cfg]) => buildRackRow(rowName, cfg.z));
+    function rebuildWarehouse() {
+      while (warehouseGroup.children.length > 0) {
+        warehouseGroup.remove(warehouseGroup.children[0]);
+      }
+      if (floorMesh) scene.remove(floorMesh);
+      if (gridHelper) scene.remove(gridHelper);
+      clickableItems = [];
+      itemById.clear();
+      rackCenters.length = 0;
 
-    // ===== 4. วางสินค้า (Item) และเก็บลง Map เพื่อค้นหาด้วย ID =====
-    const clickableItems = [];
-    const itemById = new Map();
+      const rackXs = getRackXPositions();
+      const totalWidth = rackXs[rackXs.length - 1] + rackWidth / 2;
+      const totalDepth = rows.length * rowSpacing;
 
-    const drumGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.85, 20);
-    const palletGeo = new THREE.BoxGeometry(0.65, 0.65, 1.0);
+      const groundW = Math.max(120, totalWidth + 60);
+      const groundD = Math.max(120, totalDepth + 60);
+      floorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(groundW, groundD),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.95 })
+      );
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.set(totalWidth / 2, 0, totalDepth / 2);
+      scene.add(floorMesh);
 
-    function placeInventory() {
-      const totalWidth = numBays * bayWidth;
-      const startX = -totalWidth / 2;
+      gridHelper = new THREE.GridHelper(Math.max(groundW, groundD), 60, '#334155', '#243044');
+      gridHelper.position.set(totalWidth / 2, 0.01, totalDepth / 2);
+      scene.add(gridHelper);
+
+      const rackHeight = 5.2;
+      const postsPerRack = 4;
+      const beamsPerRack = 4;
+      const totalRacks = rows.length * rackXs.length;
+
+      const postMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.1, rackHeight, 0.1),
+        new THREE.MeshStandardMaterial({ color: '#2563eb', metalness: 0.35, roughness: 0.55 }),
+        totalRacks * postsPerRack
+      );
+      const beamMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(rackWidth, 0.1, 0.08),
+        new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.3, roughness: 0.55 }),
+        totalRacks * beamsPerRack
+      );
+
+      const dummy = new THREE.Object3D();
+      let postIdx = 0;
+      let beamIdx = 0;
+
+      rows.forEach((rowName, rIdx) => {
+        const z = rIdx * rowSpacing;
+        rackXs.forEach((x, kIdx) => {
+          rackCenters.push({ row: rowName, index: kIdx, x, z });
+
+          for (const dx of [-rackWidth / 2 + 0.05, rackWidth / 2 - 0.05]) {
+            for (const dz of [-rackDepth / 2 + 0.05, rackDepth / 2 - 0.05]) {
+              dummy.position.set(x + dx, rackHeight / 2, z + dz);
+              dummy.rotation.set(0, 0, 0);
+              dummy.updateMatrix();
+              postMesh.setMatrixAt(postIdx++, dummy.matrix);
+            }
+          }
+          [levelHeights[1], levelHeights[2]].forEach((y) => {
+            for (const dz of [-rackDepth / 2 + 0.05, rackDepth / 2 - 0.05]) {
+              dummy.position.set(x, y - 0.05, z + dz);
+              dummy.updateMatrix();
+              beamMesh.setMatrixAt(beamIdx++, dummy.matrix);
+            }
+          });
+        });
+      });
+
+      warehouseGroup.add(postMesh, beamMesh);
+
+      const drumGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.85, 16);
+      const palletGeo = new THREE.BoxGeometry(0.75, 0.65, 1.0);
 
       inventoryData.forEach((item) => {
-        const zBase = rowConfigs[item.row].z;
-        const bayCenterX = startX + (item.bay - 0.5) * bayWidth;
-        const levelY = levelHeights[item.level - 1];
-
-        // คำนวณตำแหน่ง slot (4 ช่องต่อ Bay)
-        const slotOffsetX = -1.1 + (item.slot - 1) * 0.73;
+        const rIdx = rows.indexOf(item.row);
+        if (rIdx === -1 || !rackXs[item.rackIndex]) return;
+        const x = rackXs[item.rackIndex];
+        const z = rIdx * rowSpacing;
+        const y = levelHeights[item.level - 1];
 
         const isDrum = item.type === 'drum';
         const mat = new THREE.MeshStandardMaterial({
           color: isDrum ? '#06b6d4' : '#eab308',
-          roughness: 0.45,
-          metalness: 0.15
+          roughness: 0.45
         });
-
         const mesh = new THREE.Mesh(isDrum ? drumGeo : palletGeo, mat);
-        const h = isDrum ? 0.85 : 0.65;
-        mesh.position.set(bayCenterX + slotOffsetX, levelY + h / 2, zBase);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        mesh.position.set(x, y + (isDrum ? 0.425 : 0.325), z);
+        mesh.userData = { ...item, originalColor: mat.color.getHex() };
 
-        // ผูกข้อมูลไว้กับ mesh
-        mesh.userData = {
-          ...item,
-          originalColor: mat.color.getHex()
-        };
-
-        scene.add(mesh);
+        warehouseGroup.add(mesh);
         clickableItems.push(mesh);
         itemById.set(item.id.toUpperCase(), mesh);
       });
+
+      const center = new THREE.Vector3(totalWidth / 2, 2, totalDepth / 2);
+      controls.target.copy(center);
+      camera.position.set(totalWidth * 0.5, Math.max(45, totalWidth * 0.45), totalDepth + Math.max(55, totalWidth * 0.5));
+      controls.update();
+
+      document.getElementById('statsBox').textContent =
+        `ทั้งหมด: ${totalRacks} Racks (${rows.length} แถว A-J × [4+3+4]) | ช่วงเว้น: ${gapMeters}m | กว้างรวม ~${totalWidth.toFixed(1)}m`;
     }
 
-    placeInventory();
-
-    // ===== 5. ไฮไลต์ชิ้นที่เลือก + เลื่อนกล้องโฟกัส =====
+    // ===== 3. คลิกดูข้อมูล & ค้นหา ID =====
     let selectedMesh = null;
     let cameraGoal = null;
     let targetGoal = null;
-
     const infoPanel = document.getElementById('infoPanel');
     const infoContent = document.getElementById('infoContent');
-    const statusMsg = document.getElementById('status-msg');
 
     function selectItem(mesh, focusCamera = false) {
-      // คืนค่าสีชิ้นเก่า
       if (selectedMesh) {
         selectedMesh.material.color.setHex(selectedMesh.userData.originalColor);
         selectedMesh.material.emissive.setHex(0x000000);
       }
-
       selectedMesh = mesh;
-      if (!mesh) {
-        infoPanel.style.display = 'none';
-        return;
-      }
+      if (!mesh) { infoPanel.style.display = 'none'; return; }
 
-      // ไฮไลต์ชิ้นใหม่
       mesh.material.color.setHex(0x38bdf8);
       mesh.material.emissive.setHex(0x0369a1);
-
       const d = mesh.userData;
       infoContent.innerHTML = `
         <div class="info-row"><span class="info-label">ID</span><span class="info-val">${d.id}</span></div>
         <div class="info-row"><span class="info-label">Part No.</span><span class="info-val">${d.partNo}</span></div>
         <div class="info-row"><span class="info-label">Lot</span><span class="info-val">${d.lot}</span></div>
         <div class="info-row"><span class="info-label">Qty</span><span class="info-val">${d.qty} pcs</span></div>
-        <div class="info-row"><span class="info-label">ตำแหน่ง</span><span class="info-val">Row ${d.row} | Bay ${d.bay} | ชั้น ${d.level} | ช่อง ${d.slot}</span></div>
-        <div class="info-row"><span class="info-label">ประเภท</span><span class="info-val">${d.type === 'drum' ? 'Drum / ถัง' : 'Pallet / กล่อง'}</span></div>
+        <div class="info-row"><span class="info-label">ตำแหน่ง</span><span class="info-val">Row ${d.row} | Rack #${d.rackIndex + 1} | ชั้น ${d.level}</span></div>
       `;
       infoPanel.style.display = 'block';
 
       if (focusCamera) {
         const p = mesh.position;
         targetGoal = new THREE.Vector3(p.x, p.y, p.z);
-        cameraGoal = new THREE.Vector3(p.x + 2.8, p.y + 2.2, p.z + 4.8);
+        cameraGoal = new THREE.Vector3(p.x + 4, p.y + 4, p.z + 8);
       }
     }
 
-    // ===== 6. คลิกเลือกสินค้าด้วย Raycaster =====
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-
-    renderer.domElement.addEventListener('pointerdown', (event) => {
-      // กันคลิกชน UI
+    renderer.domElement.addEventListener('pointerdown', (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableItems, false);
-      if (hits.length > 0) {
-        statusMsg.textContent = '';
-        selectItem(hits[0].object, false);
-      }
+      if (hits.length > 0) selectItem(hits[0].object, false);
     });
 
-    // ===== 7. ค้นหาด้วย ID =====
     const searchInput = document.getElementById('searchInput');
     function handleSearch() {
       const q = searchInput.value.trim().toUpperCase();
-      if (!q) return;
-
       const found = itemById.get(q);
-      if (found) {
-        statusMsg.textContent = '';
-        selectItem(found, true);
-      } else {
-        statusMsg.textContent = `ไม่พบ ID: ${q} ในคลังสินค้า`;
-        selectItem(null);
-      }
+      if (found) selectItem(found, true);
+      else alert(`ไม่พบ ID: ${q}`);
     }
-
     document.getElementById('searchBtn').addEventListener('click', handleSearch);
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleSearch();
+    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSearch(); });
+
+    const scaleBtn = document.getElementById('scaleBtn');
+    scaleBtn.addEventListener('click', () => {
+      if (gapMeters === 4.0) {
+        gapMeters = 400.0;
+        scaleBtn.textContent = 'ระยะเว้น: 400 m (สเกลตรง)';
+        scaleBtn.classList.remove('active');
+      } else {
+        gapMeters = 4.0;
+        scaleBtn.textContent = 'ระยะเว้น: 400 cm (4m)';
+        scaleBtn.classList.add('active');
+      }
+      rebuildWarehouse();
     });
 
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      cameraGoal = defaultCamPos.clone();
-      targetGoal = defaultTarget.clone();
-      statusMsg.textContent = '';
-    });
-
+    document.getElementById('resetBtn').addEventListener('click', () => rebuildWarehouse());
     document.getElementById('closeInfo').addEventListener('click', () => selectItem(null));
 
-    // ===== 8. Render Loop =====
+    rebuildWarehouse();
+
     function animate() {
       requestAnimationFrame(animate);
-
       if (cameraGoal && targetGoal) {
         camera.position.lerp(cameraGoal, 0.08);
         controls.target.lerp(targetGoal, 0.08);
-        if (camera.position.distanceTo(cameraGoal) < 0.05) {
-          cameraGoal = null;
-          targetGoal = null;
-        }
+        if (camera.position.distanceTo(cameraGoal) < 0.2) { cameraGoal = null; targetGoal = null; }
       }
-
       controls.update();
       renderer.render(scene, camera);
     }
